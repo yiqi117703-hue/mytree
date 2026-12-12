@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>紫水晶之夜 · Merry Christmas</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23bf82ff' d='M16 0L20 11H32L22 19L26 31L16 24L6 31L10 19L0 11H12Z'/%3E%3C/svg%3E">
@@ -44,8 +45,19 @@
                 <input type="file" id="file-input" multiple accept="image/*" hidden>
             </div>
         </div>
+        <button type="button" hidden id="album-open">相册</button>
+        <output id="album-status" aria-live="polite"></output>
         <output id="notice" aria-live="polite"></output>
     </div>
+    <dialog id="gallery" aria-label="照片相册">
+        <button type="button" id="gallery-close" aria-label="关闭相册">×</button>
+        <div id="photo-stage"></div>
+        <div class="gallery-nav">
+            <button type="button" id="prev-photo" aria-label="上一张">‹</button>
+            <output id="counter" aria-live="polite"></output>
+            <button type="button" id="next-photo" aria-label="下一张">›</button>
+        </div>
+    </dialog>
     <div id="onboarding" hidden>
         <div class="onboarding-card">
             <h2>用手势控制这棵树</h2>

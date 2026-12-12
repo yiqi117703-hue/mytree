@@ -33,3 +33,30 @@ h2 {margin:0 0 16px;font-size:21px;font-weight:500}
     h1 {margin-top:6vh;font-size:8vw}
     .controls-wrapper {right:16px;bottom:max(14px,env(safe-area-inset-bottom))}
 }
+
+#album-open,#album-status {
+    position:absolute;left:20px;bottom:max(20px,env(safe-area-inset-bottom));
+    background:#170d2bba;border:var(--edge);border-radius:24px;padding:11px 18px;
+    color:#f7eaff;backdrop-filter:blur(10px);font-size:14px
+}
+#album-open {pointer-events:auto}
+#album-status:empty {display:none}
+#album-status {bottom:76px;max-width:calc(100% - 40px)}
+#gallery {
+    margin:auto;border:none;padding:0;background:none;overflow:visible;
+    width:100%;max-width:none;height:100%;max-height:none;color:white
+}
+#gallery::backdrop {background:rgba(6,3,20,.91);backdrop-filter:blur(12px)}
+#gallery[open] {display:grid;grid-template-rows:1fr auto;justify-items:center;padding:64px 12px max(20px,env(safe-area-inset-bottom))}
+#photo-stage {width:100%;height:100%;min-height:0;display:grid;place-items:center;touch-action:pan-y pinch-zoom}
+#photo-stage img {
+    max-width:min(94vw,1150px);max-height:calc(100vh - 160px);max-height:calc(100dvh - 160px);
+    border:3px solid #ece2ff;border-radius:5px;box-shadow:0 0 0 2px #a682c2,0 9px 44px #9967e227;
+    object-fit:contain
+}
+#gallery button {font:26px/1 system-ui;width:44px;height:44px;padding:0;border-radius:50%}
+#gallery-close {position:absolute;right:16px;top:max(10px,env(safe-area-inset-top))}
+.gallery-nav {display:flex;gap:18px;align-items:center;margin-top:12px}
+#counter {font:16px Georgia,serif;letter-spacing:2px;text-align:center;min-width:80px}
+body:has(#webcam-wrapper[style*="block"]) #webcam-wrapper {bottom:80px}
+@media (max-width:600px) {#album-open {left:16px;bottom:max(14px,env(safe-area-inset-bottom))}}

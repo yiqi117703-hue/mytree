@@ -108,23 +108,19 @@ export class Particle {
 
         this.mesh.position.lerp(target, damp(isFocused ? 5.0 : 2.0, dt));
 
-        if (mode === 'SCATTER') {
+        if (this.type === 'PHOTO') {
+            // Keep the picture upright; the position still revolves with the tree.
+            this.mesh.quaternion.copy(mainGroup.quaternion).invert().multiply(camera.quaternion);
+        } else if (mode === 'SCATTER') {
             this.mesh.rotation.x += this.spinSpeed.x * dt;
             this.mesh.rotation.y += this.spinSpeed.y * dt;
             this.mesh.rotation.z += this.spinSpeed.z * dt;
         } else if (mode === 'TREE') {
-            if (this.type === 'PHOTO') {
-                this.mesh.lookAt(0, this.mesh.position.y, 0);
-                this.mesh.rotateY(Math.PI);
-            } else {
-                const k = damp(1.0, dt);
-                this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, k);
-                this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, k);
-                this.mesh.rotation.y += 0.23 * dt;
-            }
+            const k = damp(1.0, dt);
+            this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, k);
+            this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, k);
+            this.mesh.rotation.y += 0.23 * dt;
         }
-
-        if (isFocused) this.mesh.lookAt(camera.position);
 
         this.mesh.scale.lerp(_tmpScale.setScalar(this.targetScale(mode, isFocused)), damp(4, dt));
 
@@ -140,7 +136,7 @@ export class Particle {
             if (mode === 'TREE') return 0;
             return this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
         }
-        if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 2.5;
+        if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 1.35;
         if (mode === 'FOCUS') return isFocused ? 4.5 : this.baseScale * 0.8;
         return this.baseScale;
     }

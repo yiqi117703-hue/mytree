@@ -1,11 +1,13 @@
 /**
- * 照片：加载、做成金框拍立得、沿树身螺旋排布。
+ * 照片：加载、做成银紫相框、沿树身螺旋排布。
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { mainGroup } from './scene.js';
 import { Particle, particleSystem } from './particle.js';
 import { createPlaceholderTexture } from './utils.js';
+import { unlockAlbum } from './album.js';
+import { initGallery, registerPhoto } from './gallery.js';
 
 /**
  * 黄金角。照片沿螺旋排布时只按高度算角度会退化：
@@ -19,30 +21,35 @@ const textureLoader = new THREE.TextureLoader();
 
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
-const FRAME_MAT = new THREE.MeshStandardMaterial({
-    color: CONFIG.colors.crystal,
-    metalness: 1.0,
-    roughness: 0.1,
-});
+// 固定相框亮度，避免点光源反射在相片上形成过曝的光斑。
+const FRAME_MAT = new THREE.MeshBasicMaterial({color:0xc0a1eb});
 
 let layoutQueued = false;
 
 export function initPhotos() {
     mainGroup.add(photoMeshGroup);
+    initGallery();
+    // Opening a different fragment in the same tab must also clear the old photos.
+    window.addEventListener('hashchange', () => location.reload());
 }
 
 export function photoCount() {
     return photoMeshGroup.children.length;
 }
 
-/**
- * 启动时加载照片。
- *
- * 旧版本会盲扫 `./images/(1..200).jpg`，失败再试 `.png` —— 每次打开页面最多
- * 400 个 404，控制台和 Network 面板直接被刷满。现在改成读一个可选的
- * manifest.json：文件不存在就静默回退到示例图。
- */
 export async function loadInitialPhotos() {
+    if (location.hash.startsWith('#album=')) {
+        const status = document.getElementById('album-status');
+        status.textContent = '正在打开相册…';
+        try {
+            const blobs = await unlockAlbum(location.hash);
+            await loadFiles(blobs);
+            status.textContent = '';
+        } catch {
+            status.textContent = '相册未打开，请用完整链接在浏览器中重试';
+        }
+        return;
+    }
     const local = await readManifest();
 
     if (local.length) {
@@ -106,18 +113,29 @@ export function addPhotoToScene(texture) {
         else width = height * aspect;
     }
 
+    const image = texture.image;
+    if (Math.max(image.width,image.height)>512) {
+        const small = document.createElement('canvas');
+        const ratio = 512/Math.max(image.width,image.height);
+        small.width = Math.max(1,Math.round(image.width*ratio));
+        small.height = Math.max(1,Math.round(image.height*ratio));
+        small.getContext('2d').drawImage(image,0,0,small.width,small.height);
+        texture.image = small;
+        texture.needsUpdate = true;
+    }
     const frame = new THREE.Mesh(FRAME_GEO, FRAME_MAT);
-    frame.scale.set(width / 1.2, height / 1.2, 1);
+    frame.scale.set((width + 0.105) / 1.4, (height + 0.105) / 1.4, 1);
 
     const photo = new THREE.Mesh(
         new THREE.PlaneGeometry(width, height),
-        new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ map: texture, color:0xdcdcdc, side: THREE.DoubleSide })
     );
     photo.position.z = 0.04;
 
     const group = new THREE.Group();
     group.add(frame, photo);
-    group.scale.setScalar(0.8);
+    group.scale.setScalar(1.78);
+    registerPhoto(group,image);
 
     photoMeshGroup.add(group);
     particleSystem.push(new Particle(group, 'PHOTO'));
@@ -144,16 +162,17 @@ export function updatePhotoLayout() {
     if (!photos.length) return;
 
     const fullH = CONFIG.particles.treeHeight;
-    const h = fullH * 0.9;
+    const h = fullH * 0.8;
     const stepY = h / photos.length;
 
     photos.forEach((p, i) => {
-        const y = -h / 2 + stepY * i + stepY / 2;
+        const y = -h / 2 + stepY * i + stepY / 2 - 0.65;
         const normalizedH = (y + fullH / 2) / fullH;
 
-        // 比树身半径再外扩 3，让照片浮在装饰物外面
-        const r = Math.max(CONFIG.particles.treeRadius * (1.0 - normalizedH), 1.0) + 3.0;
-        const angle = normalizedH * Math.PI * 2 * CONFIG.photos.loops + i * GOLDEN_ANGLE;
+        // 预留灯带和竖屏边缘的空间。
+        const r = Math.max(CONFIG.particles.treeRadius * (1.0 - normalizedH), 1.0) + 1.32;
+        const angle = Math.PI / 2 + 0.35 + i * GOLDEN_ANGLE;
+        p.baseScale = photos.length <= 16 ? 1.78 : Math.max(0.8, 1.78*Math.sqrt(16/photos.length));
 
         p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
     });
@@ -178,22 +197,29 @@ export function handleImageUpload(event) {
         console.warn(`[tree] 选中 ${files.length} 张，只加载前 ${room} 张（上限 ${CONFIG.photos.maxCount}）`);
     }
 
-    files.slice(0, room).forEach((file) => {
-        // 用 object URL 而不是 FileReader 的 base64：后者会把整张图以字符串
-        // 形式多留一份在内存里，选文件夹时很容易把内存吃满。
-        const url = URL.createObjectURL(file);
-        textureLoader.load(
-            url,
-            (texture) => {
-                texture.colorSpace = THREE.SRGBColorSpace;
-                addPhotoToScene(texture);
-                URL.revokeObjectURL(url);
-            },
-            undefined,
-            () => {
-                console.warn(`[tree] 无法读取 ${file.name}`);
-                URL.revokeObjectURL(url);
-            }
-        );
+    loadFiles(files.slice(0,room)).catch(() => {
+        document.getElementById('album-status').textContent='部分照片无法打开，请换用 JPG 或 PNG。';
     });
+}
+
+// Decode in selection order and keep object URLs out of persistent storage.
+async function loadFiles(files) {
+    const offset = photoCount();
+    let failed = false;
+    for (const file of files) {
+        const url = URL.createObjectURL(file);
+        try {
+            const texture = await textureLoader.loadAsync(url);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            addPhotoToScene(texture);
+        } catch {
+            failed = true;
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+    updatePhotoLayout();
+    const all = particleSystem.filter(p => p.type === 'PHOTO');
+    for (const item of all.slice(offset)) item.mesh.position.copy(item.posTree);
+    if (failed) throw new Error('Cannot decode all pictures');
 }
