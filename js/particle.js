@@ -17,7 +17,7 @@ const _tmpTarget = new THREE.Vector3();
 const _invMatrix = new THREE.Matrix4();
 
 /** FOCUS 模式下被选中照片飞到的位置（世界坐标）。 */
-const FOCUS_WORLD_POS = new THREE.Vector3(0, 2, 35);
+const forward = new THREE.Vector3();
 
 export const particleSystem = [];
 
@@ -56,6 +56,7 @@ export class Particle {
         );
 
         this.calculatePositions();
+        mesh.position.copy(this.posTree);
     }
 
     calculatePositions() {
@@ -68,12 +69,12 @@ export class Particle {
         }
 
         const h = CONFIG.particles.treeHeight;
-        let t = Math.pow(Math.random(), 0.8);
+        const t = 1 - Math.pow(Math.random(), 0.65);
         const y = t * h - h / 2;
 
         const rMax = Math.max(CONFIG.particles.treeRadius * (1.0 - t), 0.5);
         const angle = t * 50 * Math.PI + Math.random() * Math.PI;
-        const r = rMax * (0.8 + Math.random() * 0.4);
+        const r = rMax * (0.72 + Math.random() * 0.33);
 
         this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
     }
@@ -97,7 +98,8 @@ export class Particle {
         if (isFocused) {
             // 把世界坐标换算回 mainGroup 的局部坐标，这样树怎么转照片都停在镜头前
             _invMatrix.copy(mainGroup.matrixWorld).invert();
-            target = _tmpTarget.copy(FOCUS_WORLD_POS).applyMatrix4(_invMatrix);
+            const span = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.min(camera.aspect, 1);
+            target = _tmpTarget.copy(camera.position).addScaledVector(camera.getWorldDirection(forward), 4.7 / span).applyMatrix4(_invMatrix);
         } else if (mode === 'SCATTER' || mode === 'FOCUS') {
             target = this.posScatter;
         } else {
@@ -118,7 +120,7 @@ export class Particle {
                 const k = damp(1.0, dt);
                 this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, k);
                 this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, k);
-                this.mesh.rotation.y += 0.5 * dt;
+                this.mesh.rotation.y += 0.23 * dt;
             }
         }
 

@@ -20,7 +20,7 @@ const textureLoader = new THREE.TextureLoader();
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
 const FRAME_MAT = new THREE.MeshStandardMaterial({
-    color: CONFIG.colors.champagneGold,
+    color: CONFIG.colors.crystal,
     metalness: 1.0,
     roughness: 0.1,
 });
@@ -52,7 +52,7 @@ export async function loadInitialPhotos() {
     }
 
     // 一张都没加载成功（离线、或者外链图床挂了）就用本地生成的占位图兜底
-    if (photoCount() === 0) {
+    if (photoCount() === 0 && CONFIG.photos.placeholderCount > 0) {
         console.info('[tree] 未加载到任何照片，已挂上占位图。把照片放进 ./images/ 并列进 manifest.json 即可替换。');
         for (let i = 0; i < CONFIG.photos.placeholderCount; i++) {
             addPhotoToScene(createPlaceholderTexture(i));

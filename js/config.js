@@ -5,11 +5,11 @@
 
 export const CONFIG = {
     colors: {
-        bg: 0x050d1a,            // 深邃午夜蓝
-        fog: 0x050d1a,
-        champagneGold: 0xffd966,
-        deepGreen: 0x03180a,
-        accentRed: 0x990000,
+        bg: 0x080518,            // 午夜紫
+        fog: 0x080518,
+        crystal: 0xcb8bef,
+        violet: 0x450874,
+        amethyst: 0x901ad5,
     },
 
     /**
@@ -20,13 +20,13 @@ export const CONFIG = {
     quality: {
         high:   { count: 1500, dustCount: 2000, snowCount: 1000, pixelRatio: 2 },
         medium: { count: 1000, dustCount: 1200, snowCount: 600,  pixelRatio: 1.5 },
-        low:    { count: 700,  dustCount: 700,  snowCount: 400,  pixelRatio: 1 },
+        low:    { count: 920,  dustCount: 700,  snowCount: 400,  pixelRatio: 1 },
     },
 
     particles: {
         // count / dustCount / snowCount 由 applyQuality() 在启动时按设备填入
         treeHeight: 24,
-        treeRadius: 8,
+        treeRadius: 8.7,
     },
 
     render: {
@@ -34,7 +34,7 @@ export const CONFIG = {
     },
 
     camera: {
-        z: 50,
+        z: 48,
         minDistance: 15,
         maxDistance: 120,
     },
@@ -42,7 +42,7 @@ export const CONFIG = {
     photos: {
         maxCount: 120,           // 上限，防止选中一个上千张的文件夹后显存爆掉
         loops: 3,                // 照片沿树身螺旋绕几圈
-        placeholderCount: 5,     // 一张照片都加载不到时挂几张占位图
+        placeholderCount: 0,     // 一张照片都加载不到时挂几张占位图
     },
 
     preload: {
@@ -52,12 +52,8 @@ export const CONFIG = {
          */
         manifest: './images/manifest.json',
 
-        // 没有任何本地照片时的兜底示例图（来自 Unsplash）
-        fallbackImages: [
-            'https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=600',
-            'https://images.unsplash.com/photo-1576919228236-a097c32a5cd4?q=80&w=600',
-            'https://images.unsplash.com/photo-1512389142860-9c449e58a543?q=80&w=600',
-        ],
+        // 只使用用户设置的照片，不加载外站示例。
+        fallbackImages: [],
     },
 
     gestures: {

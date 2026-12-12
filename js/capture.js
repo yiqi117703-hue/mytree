@@ -60,26 +60,26 @@ function isIOS() {
 }
 
 function drawTitle(ctx, width, height) {
-    const scale = width / 1600;
+    const scale = Math.min(width / 900, height / 1150);
 
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(252, 238, 167, 0.5)';
+    ctx.shadowColor = 'rgba(204, 135, 255, 0.5)';
     ctx.shadowBlur = 40 * scale;
 
     const size = Math.round(52 * scale);
-    ctx.font = `400 ${size}px Cinzel, "Times New Roman", serif`;
+    ctx.font = `small-caps 400 ${size}px Cinzel, "Times New Roman", serif`;
     ctx.letterSpacing = `${Math.round(6 * scale)}px`;
 
     const gradient = ctx.createLinearGradient(0, 60 * scale, 0, 60 * scale + size);
     gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(1, '#eebb66');
+    gradient.addColorStop(1, '#c88af5');
     ctx.fillStyle = gradient;
     ctx.fillText(TITLE, width / 2, (60 + 52) * scale);
 
     ctx.shadowBlur = 0;
     ctx.letterSpacing = '0px';
-    ctx.font = `400 ${Math.round(14 * scale)}px ui-monospace, Menlo, monospace`;
-    ctx.fillStyle = 'rgba(212, 175, 55, 0.35)';
+    ctx.font = `small-caps 400 ${Math.round(14 * scale)}px ui-monospace, Menlo, monospace`;
+    ctx.fillStyle = 'rgba(219, 186, 255, 0.35)';
     ctx.textAlign = 'right';
     ctx.fillText(WATERMARK, width - 28 * scale, height - 24 * scale);
 }

@@ -6,7 +6,7 @@ import { handleImageUpload } from './photos.js';
 import { saveImage } from './capture.js';
 import { isDemoMode } from './demo.js';
 
-const SEEN_KEY = 'grand-luxury-tree:onboarded';
+import { particleSystem } from './particle.js';
 
 let statusEl = null;
 let debugEl = null;
@@ -25,30 +25,71 @@ export function initUI() {
 
     window.addEventListener('keydown', onKeyDown);
 
-    if (!isDemoMode() && !hasSeenOnboarding()) toggleOnboarding(true);
+    const el = id => document.getElementById(id);
+    const tools = el('tools'), menu = el('options');
+    function setOpen(open) {
+        tools.setAttribute('aria-expanded',String(open));
+        menu.hidden = !open;
+    }
+    tools.onclick = () => setOpen(menu.hidden);
+    document.getElementById('canvas-container').addEventListener('pointerdown', () => setOpen(false));
+    el('add').onclick = () => el('file-input').click();
+    el('folder').onclick = () => el('folder-input').click();
+    for (const id of ['folder-input', 'file-input']) {
+        el(id).addEventListener('change', () => {setOpen(false); notice('照片仅在当前页面显示');});
+    }
+    function change(mode, target=null) {
+        STATE.mode = mode;
+        STATE.focusTarget = target;
+        setOpen(false);
+    }
+    el('scatter').onclick = () => change('SCATTER');
+    el('gather').onclick = () => change('TREE');
+    let next = 0;
+    el('next').onclick = () => {
+        const photos = particleSystem.filter(p => p.type === 'PHOTO');
+        if (!photos.length) return notice('请先添加照片');
+        change('FOCUS',photos[next++ % photos.length].mesh);
+    };
+    let stop;
+    const btn = el('gesture');
+    btn.onclick = async () => {
+        if(stop){
+            stop(); stop=null;
+            btn.textContent='开启手势';
+            return;
+        }
+        btn.disabled=true;
+        btn.textContent='加载中…';
+        try {
+            const gestures = await import('./gestures.js');
+            if (!(await gestures.initGestures())) throw Error('手势不可用');
+            stop = gestures.stopGestures;
+            setOpen(false);
+        } catch {
+            notice('手势不可用，可继续拖动或点按');
+        } finally {
+            btn.disabled=false;
+            btn.textContent=stop?'关闭手势':'开启手势';
+        }
+    };
+    window.addEventListener('pagehide', () => {
+        stop?.(); stop=null;
+        btn.textContent='开启手势';
+    });
+    window.addEventListener('keydown',e=>{ if(e.key==='Escape') setOpen(false); });
 }
 
-/* ---------- 首次引导 ---------- */
-
-function hasSeenOnboarding() {
-    // 隐私模式下 localStorage 会直接抛异常，读不到就当没看过，无伤大雅
-    try {
-        return localStorage.getItem(SEEN_KEY) === '1';
-    } catch {
-        return false;
-    }
+let timer;
+function notice(text) {
+    const output = document.getElementById('notice');
+    output.textContent=text;
+    clearTimeout(timer);
+    timer=setTimeout(()=>{output.textContent='';},2800);
 }
 
 function toggleOnboarding(show) {
-    if (!onboardingEl) return;
     onboardingEl.hidden = !show;
-
-    if (show) return;
-    try {
-        localStorage.setItem(SEEN_KEY, '1');
-    } catch {
-        // 存不下就算了，下次再弹一遍也不是什么大问题
-    }
 }
 
 /* ---------- 保存图片 ---------- */
@@ -57,14 +98,14 @@ async function onSave(e) {
     const btn = e.currentTarget;
     const label = btn.textContent;
     btn.disabled = true;
-    btn.textContent = 'Saving…';
+    btn.textContent = '保存中';
 
     try {
         const ok = await saveImage();
-        btn.textContent = ok ? 'Saved' : 'Failed';
+        btn.textContent = ok ? '已保存' : '保存失败';
     } catch (err) {
         console.error('[tree] 保存图片失败', err);
-        btn.textContent = 'Failed';
+        btn.textContent = '保存失败';
     }
 
     setTimeout(() => {

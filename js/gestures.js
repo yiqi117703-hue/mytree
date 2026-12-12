@@ -27,6 +27,7 @@ let handLandmarker = null;
 let video = null;
 let lastVideoTime = -1;
 let consecutiveErrors = 0;
+let frame;
 
 /** @returns {Promise<boolean>} 手势是否成功启用 */
 export async function initGestures() {
@@ -54,6 +55,7 @@ export async function initGestures() {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
         });
+        document.getElementById('webcam-wrapper').style.display='block';
         video.srcObject = stream;
         video.addEventListener('loadeddata', predictWebcam, { once: true });
         setStatus('摄像头已开启，伸手试试');
@@ -74,7 +76,7 @@ function disableWebcamUI(message) {
 function predictWebcam() {
     // rAF 必须排在最前：一旦 detectForVideo 抛错（video 尚未就绪、GPU 上下文
     // 丢失、ROI 异常），循环就再也排不上队，手势会在余下的整个会话里静默失效。
-    requestAnimationFrame(predictWebcam);
+    frame = requestAnimationFrame(predictWebcam);
 
     if (!handLandmarker || video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
@@ -157,4 +159,15 @@ function processGestures(result) {
     }
 
     setStatus(MODE_LABEL[STATE.mode] ?? STATE.mode);
+}
+
+export function stopGestures() {
+    cancelAnimationFrame(frame);
+    video?.removeEventListener('loadeddata', predictWebcam);
+    video?.srcObject?.getTracks().forEach(track => track.stop());
+    if (video) video.srcObject = null;
+    handLandmarker?.close();
+    handLandmarker = null;
+    STATE.hand.detected = false;
+    disableWebcamUI('');
 }
